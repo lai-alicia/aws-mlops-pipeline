@@ -1,0 +1,91 @@
+name: Train and Deploy
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Weekly, Mondays at 02:00 UTC.
+    - cron: "0 2 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: train-and-deploy
+  cancel-in-progress: false
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Train and apply quality gate
+        run: python -m src.cli train --n 3200 --seed 7
+
+      - name: Show registry status
+        run: python -m src.cli status
+
+      - name: Package champion model
+        run: |
+          python - <<'PY'
+          import json
+          import zipfile
+          from pathlib import Path
+
+          registry = json.loads(Path("models/registry.json").read_text())
+          champion = registry["champion"]
+          entry = next(v for v in registry["versions"] if v["version"] == champion)
+          artifact = Path(entry["artifact"])
+          dist = Path("dist")
+          dist.mkdir(exist_ok=True)
+          with zipfile.ZipFile(dist / "champion.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+              archive.write(artifact, arcname="model.json")
+              archive.write("models/registry.json", arcname="registry.json")
+          print(f"Packaged champion {champion} from {artifact}")
+          PY
+
+      - name: Upload model package and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: champion-package
+          path: |
+            dist/champion.zip
+            models/registry.json
+            reports/
+          if-no-files-found: warn
+
+  deploy:
+    # Deployment is off unless the ENABLE_AWS_DEPLOY repository variable
+    # is set to "true" and a Lambda function name is configured.
+    if: vars.ENABLE_AWS_DEPLOY == 'true' && vars.AWS_LAMBDA_FUNCTION_NAME != ''
+    needs: train
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download champion package
+        uses: actions/download-artifact@v4
+        with:
+          name: champion-package
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-southeast-1
+
+      - name: Deploy champion to Lambda
+        run: >-
+          aws lambda update-function-code
+          --function-name "${{ vars.AWS_LAMBDA_FUNCTION_NAME }}"
+          --zip-file fileb://dist/champion.zip
+          --region ap-southeast-1
