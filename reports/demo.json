@@ -1,0 +1,163 @@
+{
+  "project": "aws-mlops-pipeline",
+  "champion": "v2",
+  "training_runs": [
+    {
+      "version": "v1",
+      "metrics": {
+        "accuracy": 0.95,
+        "precision": 0.9369,
+        "recall": 0.8889,
+        "f1": 0.9123,
+        "samples": 400,
+        "confusion_matrix": {
+          "tp": 104,
+          "fp": 7,
+          "tn": 276,
+          "fn": 13
+        }
+      },
+      "dataset_fingerprint": "8c1852f549da906e",
+      "promotion": {
+        "promote": true,
+        "reason": "F1 0.9123 passes gate (first champion)",
+        "version": "v1",
+        "champion": "v1"
+      }
+    },
+    {
+      "version": "v2",
+      "metrics": {
+        "accuracy": 0.9637,
+        "precision": 0.9549,
+        "recall": 0.9283,
+        "f1": 0.9414,
+        "samples": 800,
+        "confusion_matrix": {
+          "tp": 233,
+          "fp": 11,
+          "tn": 538,
+          "fn": 18
+        }
+      },
+      "dataset_fingerprint": "33f93f173d1183e5",
+      "promotion": {
+        "promote": true,
+        "reason": "F1 0.9414 passes gate and beats champion 0.9123",
+        "version": "v2",
+        "champion": "v2"
+      }
+    }
+  ],
+  "live_examples": {
+    "normal_sensor": {
+      "label": "NORMAL",
+      "fault_probability": 0.0289,
+      "severity": "LOW"
+    },
+    "faulty_sensor": {
+      "label": "FAULT_RISK",
+      "fault_probability": 0.9992,
+      "severity": "HIGH"
+    }
+  },
+  "monitoring": {
+    "normal_batch": {
+      "status": "OK",
+      "samples": 500,
+      "max_feature_drift_std": 0.092,
+      "drift_by_feature_std": {
+        "temperature_c": 0.04,
+        "vibration_mm_s": 0.08,
+        "pressure_kpa": 0.008,
+        "rpm": 0.018,
+        "motor_current_a": 0.013,
+        "humidity_pct": 0.028,
+        "acoustic_db": 0.067,
+        "oil_particles_ppm": 0.092
+      },
+      "predicted_fault_rate": 0.308,
+      "reference_fault_rate": 0.3,
+      "avg_fault_probability": 0.3175,
+      "avg_latency_ms_per_row": 0.0039,
+      "action": "none"
+    },
+    "drifted_batch": {
+      "status": "ALERT",
+      "samples": 500,
+      "max_feature_drift_std": 0.95,
+      "drift_by_feature_std": {
+        "temperature_c": 0.89,
+        "vibration_mm_s": 0.95,
+        "pressure_kpa": 0.008,
+        "rpm": 0.018,
+        "motor_current_a": 0.013,
+        "humidity_pct": 0.028,
+        "acoustic_db": 0.882,
+        "oil_particles_ppm": 0.937
+      },
+      "predicted_fault_rate": 0.648,
+      "reference_fault_rate": 0.3,
+      "avg_fault_probability": 0.6514,
+      "avg_latency_ms_per_row": 0.004,
+      "action": "investigate sensors/data; retrain challenger, gate before promotion"
+    }
+  },
+  "registry": {
+    "champion": "v2",
+    "versions": [
+      {
+        "version": "v1",
+        "created_utc": "2026-12-21T04:41:27.348226+00:00",
+        "metrics": {
+          "accuracy": 0.95,
+          "precision": 0.9369,
+          "recall": 0.8889,
+          "f1": 0.9123,
+          "samples": 400,
+          "confusion_matrix": {
+            "tp": 104,
+            "fp": 7,
+            "tn": 276,
+            "fn": 13
+          }
+        },
+        "dataset_fingerprint": "8c1852f549da906e",
+        "config": {
+          "n": 1600,
+          "seed": 42,
+          "epochs": 250,
+          "model": "logistic_regression_l2"
+        },
+        "artifact": "models/v1/model.json",
+        "status": "archived"
+      },
+      {
+        "version": "v2",
+        "created_utc": "2026-12-21T04:41:29.440223+00:00",
+        "metrics": {
+          "accuracy": 0.9637,
+          "precision": 0.9549,
+          "recall": 0.9283,
+          "f1": 0.9414,
+          "samples": 800,
+          "confusion_matrix": {
+            "tp": 233,
+            "fp": 11,
+            "tn": 538,
+            "fn": 18
+          }
+        },
+        "dataset_fingerprint": "33f93f173d1183e5",
+        "config": {
+          "n": 3200,
+          "seed": 7,
+          "epochs": 350,
+          "model": "logistic_regression_l2"
+        },
+        "artifact": "models/v2/model.json",
+        "status": "champion"
+      }
+    ]
+  }
+}

@@ -1,0 +1,2 @@
+# No third-party dependencies: Python 3.10+ standard library only.
+# On AWS, boto3 would be added here for S3/SageMaker registry backends.
